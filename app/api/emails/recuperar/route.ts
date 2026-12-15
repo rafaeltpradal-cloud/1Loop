@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { isOwner } from '@/lib/owner';
 import { runRecovery, sampleRecovery } from '@/lib/recovery';
 import { sendEmail } from '@/lib/email';
+import { vendasPausadas } from '@/lib/pausa';
 import type { RecoveryKind } from '@/lib/emails/recovery';
 import { runCampaign, sampleCampaign } from '@/lib/campaigns';
 import { NURTURE_KINDS, runNurture, sampleNurture, type NurtureKind } from '@/lib/nurture';
@@ -62,6 +63,7 @@ export async function GET(req: Request) {
   }
   if (!/vercel-cron/i.test(req.headers.get('user-agent') ?? '') && req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`)
     return new NextResponse('Use POST', { status: 405 });
+  if (vendasPausadas()) return NextResponse.json({ pausado: true });
   return NextResponse.json(await runAll());
 }
 

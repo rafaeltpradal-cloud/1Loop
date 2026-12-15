@@ -1,8 +1,16 @@
 import type { NextRequest } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { TRIAL_GROUP_COOKIE } from '@/lib/trialGroup';
+import { NextResponse } from 'next/server';
+import { CAMINHOS_DE_VENDA, vendasPausadas } from '@/lib/pausa';
 
 export async function middleware(request: NextRequest) {
+  // 1Loop em espera: cadastro, checkout e pacotes vão para /pausado (quem já tem conta continua entrando).
+  const caminho = request.nextUrl.pathname;
+  if (vendasPausadas() && CAMINHOS_DE_VENDA.some((c) => caminho === c || caminho.startsWith(`${c}/`))) {
+    if (caminho.startsWith('/api/')) return NextResponse.json({ erro: 'Vendas pausadas' }, { status: 403 });
+    return NextResponse.redirect(new URL('/pausado', request.url));
+  }
   // Teste A/B do cartão: sorteia o grupo na primeira visita à página dos anúncios (/vendedores).
   // Vai no pedido também, para a própria página já mostrar a promessa do grupo.
   let group: string | null = null;

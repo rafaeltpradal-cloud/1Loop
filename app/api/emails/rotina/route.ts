@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { vendasPausadas } from '@/lib/pausa';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isOwner } from '@/lib/owner';
@@ -38,6 +39,7 @@ export async function GET(req: Request) {
   // Só o cron (ou quem tem o segredo) dispara de verdade.
   if (!/vercel-cron/i.test(req.headers.get('user-agent') ?? '') && req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`)
     return new NextResponse('Não encontrado', { status: 404 });
+  if (vendasPausadas()) return NextResponse.json({ pausado: true });
   const rotina = await runRoutine();
   const diario = await runDaily().catch((err) => {
     console.error('[diário]', err);
