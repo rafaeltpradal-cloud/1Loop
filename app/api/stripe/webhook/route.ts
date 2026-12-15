@@ -54,6 +54,10 @@ export async function POST(request: Request) {
     return new NextResponse('Assinatura do webhook inválida', { status: 400 });
   }
 
+  // A mesma conta do Stripe também cobra o Again (metadata.app = 'again'): esses eventos não são do 1Loop.
+  const meta = (event.data.object as { metadata?: Record<string, string> | null }).metadata;
+  if (meta?.app === 'again') return NextResponse.json({ received: true, ignored: 'again' });
+
   try {
     switch (event.type) {
       case 'checkout.session.completed': {
